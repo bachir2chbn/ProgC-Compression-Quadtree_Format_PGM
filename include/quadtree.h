@@ -18,7 +18,8 @@ typedef struct {
 
 int get_parent_index(int node_index);
 int is_fourth_child(int index);
-unsigned char calculate_mean;
+int get_parent_index(int node_index);
+unsigned char calculate_mean(unsigned char* pixmap, int x, int y, int size, int width);
 Node* build_quadtree_suffix(Quadtree *quadtree, unsigned char* pixmap, int x, int y, int size, int width, int index);
 // void write_quadtree_compressed(const char* filename, Quadtree* quadtree,int tailleO)
 

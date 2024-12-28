@@ -1,0 +1,8 @@
+{
+    "files.associations": {
+        "stdlib.h": "c",
+        "file_utile.h": "c",
+        "time.h": "c",
+        "compression.h": "c"
+    }
+}
