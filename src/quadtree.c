@@ -16,6 +16,8 @@ int is_fourth_child(int index) {
     return (index % 4 == 0);
 }
 
+
+
 unsigned char calculate_mean(unsigned char* pixmap, int x, int y, int size, int width) {
     int sum = 0;
 

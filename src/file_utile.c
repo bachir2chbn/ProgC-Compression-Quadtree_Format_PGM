@@ -77,39 +77,39 @@ void flush_bitstream(FILE* file, BitStream* stream) {
 // #include <stdio.h>
 // #include <stdint.h>
 
-unsigned int read_bits(BitReader* reader, int bit_count) {
-    unsigned int result = 0;
+// unsigned int read_bits(BitReader* reader, int bit_count) {
+//     unsigned int result = 0;
 
-    while (bit_count > 0) {
-        // Si le buffer est vide, lire un nouvel octet
-        if (reader->bit_count == 0) {
-            int byte = fgetc(reader->file);
-            if (byte == EOF) {
-                fprintf(stderr, "Erreur : fin du fichier atteinte\n");
-                return 0;
-            }
-            reader->buffer = (unsigned char)byte;
-            reader->bit_count = 8;
-        }
+//     while (bit_count > 0) {
+//         // Si le buffer est vide, lire un nouvel octet
+//         if (reader->bit_count == 0) {
+//             int byte = fgetc(reader->file);
+//             if (byte == EOF) {
+//                 fprintf(stderr, "Erreur : fin du fichier atteinte\n");
+//                 return 0;
+//             }
+//             reader->buffer = (unsigned char)byte;
+//             reader->bit_count = 8;
+//         }
         
-        // Nombre de bits disponibles dans le buffer
-        int bits_available = reader->bit_count;
+//         // Nombre de bits disponibles dans le buffer
+//         int bits_available = reader->bit_count;
 
-        // Nombre de bits à lire lors de cette itération
-        int bits_to_read = (bit_count < bits_available) ? bit_count : bits_available;
+//         // Nombre de bits à lire lors de cette itération
+//         int bits_to_read = (bit_count < bits_available) ? bit_count : bits_available;
 
-        // Décalage pour extraire les bits nécessaires
-        result <<= bits_to_read;
-        result |= (reader->buffer >> (bits_available - bits_to_read)) & ((1 << bits_to_read) - 1);
+//         // Décalage pour extraire les bits nécessaires
+//         result <<= bits_to_read;
+//         result |= (reader->buffer >> (bits_available - bits_to_read)) & ((1 << bits_to_read) - 1);
 
-        // Mettre à jour le buffer et les compteurs
-        reader->bit_count -= bits_to_read;
-        bit_count -= bits_to_read;
+//         // Mettre à jour le buffer et les compteurs
+//         reader->bit_count -= bits_to_read;
+//         bit_count -= bits_to_read;
 
-        // Masquer les bits déjà lus
-        reader->buffer &= (1 << reader->bit_count) - 1;
-    }
+//         // Masquer les bits déjà lus
+//         reader->buffer &= (1 << reader->bit_count) - 1;
+//     }
 
-    return result;
-}
+//     return result;
+// }
 

@@ -32,7 +32,11 @@ int main()
     quadtree.nodes = build_quadtree_suffix(&quadtree, image->pixmap, 0, 0, image->width, image->width, 0);
     printf("Quadtree construit avec succès !\n");
     printf("depth = %d \n", quadtree.depth);
-    printf("total noeuds = %d\n", calculate_total_nodes(image->width));
+    for (int i=0; i<quadtree.size;i++){
+        printf("m=%d e = %d\n",quadtree.nodes[i].m,quadtree.nodes[i].e);
+
+    }
+    // printf("total noeuds = %d\n", calculate_total_nodes(image->width));
     // //  display(quadtree);
     // printf("*****************************\n");
 
@@ -52,27 +56,27 @@ int main()
     // // printf("aaaaaaa\n");
     // // reconstruct_pixmap(&quadtree,pixmap,0,0,image->width * image->width,image->width, 0);
     // // rangee(pixmap,size*size*5-4,pixmap2);
-    double sigma = calculate_medvar_maxvar(&quadtree);
+    // double sigma = calculate_medvar_maxvar(&quadtree);
 
     // // for(int i=0; i< 76; i++){
     // //     // if (a < pow(4,calculate_depth(image->width))){
     // //         printf("%d ",pixmap[i]);
 
     // // }
-    filtrage_quadtree(quadtree.nodes, calculate_total_nodes(image->width), sigma, 0.0);
+    // filtrage_quadtree(quadtree.nodes, calculate_total_nodes(image->width), sigma, 0.0);
     // // printf("apres le filtre ***************\n");
     // //  display(quadtree);
     // // for (int i=0; i < 10; i++){
     // //     printf("m=%d ",pixmap[i]);
     // // }
     fprintf(stderr,"8888888\n");
-    // write_quadtree_compressed(filenameout, &quadtree, image->width);
+    write_quadtree_compressed(filenameout, &quadtree, image->width);
 
-    Quadtree * quadtreeLue = read_and_build_quadtree("MyTEST4x4.qtc");
-    // printf("le total des noeuds = %d\n",quadtreeLue->depth);
-    // for(int i=0; i<quadtreeLue->size;i++){
-        printf("depth=%d size = %d\n",quadtreeLue->depth,quadtreeLue->size);
-    // }
+    Quadtree * quadtreeLue = decode_quadtree("TEST4x4.qtc");
+    printf("depth = %d\n",quadtreeLue->depth);
+    for(int i=0; i<quadtreeLue->size;i++){
+        printf("m=%d e = %d u = %d \n",quadtreeLue->nodes[i].m,quadtreeLue->nodes[i].e,quadtreeLue->nodes[i].u);
+    }
     free(quadtreeLue->nodes);
     free(quadtreeLue);
     // // free(pixmap);

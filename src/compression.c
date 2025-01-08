@@ -3,72 +3,94 @@
 #include <stdio.h>
 
 #include "compression.h"
+
+#include "decompression.h"
 #include "file_utile.h"
 
-void write_quadtree_compressed(const char* filename, Quadtree* quadtree,int tailleO) {
-    FILE* file = fopen(filename, "wb");
+
+// ecrire le header (non final)
+void write_header(FILE* file, const char * date_buffer) {
+    // En-tête : Code d'identification
+    fprintf(file, "Q1\n");
+
+    fprintf(file, "%s", date_buffer);
+
+    // Placeholder pour le taux de compression (sera mis à jour à la fin)
+    fprintf(file, "# compression rate 00.00%%\n");
+}
+
+// Mettre à jour l'en-tete avec le taux de compression.
+void update_compression_rate(FILE * file, const char * date_buffer,double compression_rate){
+    fseek(file, 0, SEEK_SET);
+    fprintf(file, "%s\n", "Q1");
+    fprintf(file, "%s", date_buffer);
+    fprintf(file, "# compression rate %2.2f%%\n", compression_rate);
+}
+
+// Fonction principale pour écrire le quadtree compressé
+void write_quadtree_compressed(const char* filename, Quadtree* quadtree, int tailleO) {
+    FILE* file = fopen(filename, "wb+");
     if (!file) {
         perror("Erreur lors de l'ouverture du fichier de sortie");
         return;
     }
+    // Obtenir la date et l'heure actuelles
+    time_t now = time(NULL);
+    struct tm* local_time = localtime(&now);
+    char date_buffer[50];
+    strftime(date_buffer, sizeof(date_buffer), "# %a %b %d %H:%M:%S %Y\n", local_time);
+    
     // Variables pour la gestion des bits
     unsigned char bit_buffer = 0;
     int buffer_count = 0;
-    int count =0;
+    int count = 0;
 
-    fprintf(file, "Q1\n"); // Code d'identification
-    // Obtenir la date et l'heure actuelles
-    time_t now = time(NULL);
-    struct tm *local_time = localtime(&now);
-    // Buffer pour stocker la date formatée
-    char date_buffer[50];
-    // je Formate la date 
-    strftime(date_buffer, sizeof(date_buffer), "# %a %b %d %H:%M:%S %Y\n", local_time);
-    fprintf(file, "%s", date_buffer);
-
-    fprintf(file,"# compression rate 00.00%\n");
-    write_bits(file,quadtree->depth,8,&bit_buffer,&buffer_count);
-    // 2. Écriture des données des nœuds
+    //ecriture de header
+    write_header(file, date_buffer);
+    unsigned char bit_buffer8 = 0;
+    int buffer_count8 = 0;
+    // Écriture de la profondeur du quadtree
+    write_bits(file, quadtree->depth, 8, &bit_buffer, &buffer_count);
+    int depth = read_bits(file,8,&bit_buffer8, &buffer_count8);
+    printf("aaaaaaaaaa 999a9a = %d\n",depth);
+    // Écriture des données des nœuds
     for (int i = 0; i < quadtree->size; i++) {
         Node node = quadtree->nodes[i];
-        if (quadtree->nodes[get_parent_index(i)].u ==1){
+
+        // Ne pas écrire si le parent est uniforme
+        if (i > 0 && quadtree->nodes[get_parent_index(i)].u == 1) {
             continue;
         }
-        if(is_fourth_child(i) && i>0){
-            if(node.feuille == 1){
+        // Écriture spéciale pour le 4e fils
+        if (is_fourth_child(i) && i > 0) {
+            if (node.feuille == 1) {
                 continue;
             }
-            if(quadtree->nodes[i].e==0){
+            if (node.e == 0) {
                 write_bits(file, node.e, 2, &bit_buffer, &buffer_count);
                 write_bits(file, node.u, 1, &bit_buffer, &buffer_count);
                 count += 3;
                 continue;
-            }
-            else{
+            } else {
                 write_bits(file, node.e, 2, &bit_buffer, &buffer_count);
                 count += 2;
                 continue;
             }
         }
-        // Écrire la moyenne
+        // Écrire la moyenne (toujours 8 bits)
         write_bits(file, node.m, 8, &bit_buffer, &buffer_count);
         count += 8;
-        if (node.feuille == 1){
+
+        // Si le nœud est une feuille, passer au suivant
+        if (node.feuille == 1) {
             continue;
         }
-        if(quadtree->nodes[i].e==0 ){
-                write_bits(file, node.e, 2, &bit_buffer, &buffer_count);
-                write_bits(file, node.u, 1, &bit_buffer, &buffer_count);
-                count += 3;
-                continue;
-            }
-            else{
-                write_bits(file, node.e, 2, &bit_buffer, &buffer_count);
-                count +=2;
-                continue;
-            }         
-        // Écrire \( e \) et \( u \) seulement si ce n’est pas une feuille
-        if (node.feuille == 0) {          
+        // Écrire l'erreur (e) et l'uniformité (u)
+        if (node.e == 0) {
+            write_bits(file, node.e, 2, &bit_buffer, &buffer_count);
+            write_bits(file, node.u, 1, &bit_buffer, &buffer_count);
+            count += 3;
+        } else {
             write_bits(file, node.e, 2, &bit_buffer, &buffer_count);
             count += 2;
         }
@@ -77,28 +99,20 @@ void write_quadtree_compressed(const char* filename, Quadtree* quadtree,int tail
     if (buffer_count > 0) {
         fputc(bit_buffer, file);
     }
-    if(count % 8 == 0){
-        count +=0 ;
-    } 
-    else{
-        count+= 8 - count % 8;
-    }   
+    // Ajuster le comptage des bits pour les aligner sur un octet
+    if (count % 8 != 0) {
+        count += 8 - count % 8;
+    }
+    // Calculer le taux de compression
     int tailleOB = tailleO * tailleO * 8;
-    float taux = (float)count / tailleOB *100  ;
-    
-    fseek(file, 0, SEEK_SET);
-    
-    fprintf(file, "Q1\n"); // Code d'identification
-    // Date et heure actuelles
-    
-    // strftime(date_buffer, sizeof(date_buffer), "# %a %b %d %H:%M:%S %Y\n", local_time);
-    fprintf(file, "%s", date_buffer);
-    fprintf(file,"# compression rate %2.2f%\n", taux);
+    double taux = (double)count / tailleOB * 100;
 
+    // Mettre à jour l'en-tête avec le taux de compression
+    update_compression_rate(file, date_buffer,taux);
+    //Fermer le fichier 
     fclose(file);
     printf("Données compressées écrites dans %s\n", filename);
 }
-
 
 double calculate_variance(Node* nodes, int index) {
     // Vérifier si le nœud est une feuille

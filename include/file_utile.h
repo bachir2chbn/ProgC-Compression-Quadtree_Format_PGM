@@ -18,5 +18,5 @@ typedef struct {
 int pushbits(BitStream* stream, unsigned int bits, size_t nbit);
 void write_bits(FILE* file, unsigned int bits, int bit_count, unsigned char* bit_buffer, int* buffer_count);
 void flush_bitstream(FILE* file, BitStream* stream);
-unsigned int read_bits(BitReader* reader, int bit_count) ;
+// unsigned int read_bits(BitReader* reader, int bit_count) ;
 #endif
