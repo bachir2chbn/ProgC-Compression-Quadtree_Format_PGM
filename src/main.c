@@ -8,8 +8,8 @@
 
 int main()
 {
-    const char *filename = "bachir.pgm";  // Nom du fichier PGM
-    const char *filenameout = "mybachir.qtc"; // Nom du fichier PGM
+    const char *filename = "PGM/TEST4x4.pgm";  // Nom du fichier PGM
+    const char *filenameout = "myTEST4x4.qtc"; // Nom du fichier PGM
 
     PGMImage *image = readPGM(filename);
     if (!image)
@@ -50,7 +50,7 @@ int main()
     filtrage_quadtree(quadtree.nodes,calculate_total_nodes(image->width),sigma,0.0);
     write_quadtree_compressed(filenameout, &quadtree, image->width);
 
-    Quadtree * quadtreeLue = decode_quadtree("mybachir.qtc"); //QTC.lossless/cells.512.qtc
+    Quadtree * quadtreeLue = decode_quadtree("myTEST4x4.qtc"); //QTC.lossless/cells.512.qtc
     // quadtreeLue->size = quadtree.size;
     // quadtreeLue->depth = quadtree.depth;
     int po = pow(2,quadtree.depth);

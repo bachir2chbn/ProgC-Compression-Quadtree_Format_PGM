@@ -16,16 +16,17 @@ void write_header(FILE* file, const char * date_buffer) {
     fprintf(file, "%s", date_buffer);
 
     // Placeholder pour le taux de compression (sera mis à jour à la fin)
-    fprintf(file, "# compression rate 00.00%\n");
+    fprintf(file, "# compression rate 000.00%\n");
 }
 
 // Mettre à jour l'en-tete avec le taux de compression.
-void update_compression_rate(FILE * file, const char * date_buffer,double compression_rate){
+void update_compression_rate(FILE * file, const char * date_buffer, double compression_rate) {
     fseek(file, 0, SEEK_SET);
     fprintf(file, "%s\n", "Q1");
     fprintf(file, "%s", date_buffer);
-    fprintf(file, "# compression rate %2.2f%\n", compression_rate);
+    fprintf(file, "# compression rate %05.2f%%\n", compression_rate); // Longueur fixe
 }
+
 
 // Fonction principale pour écrire le quadtree compressé
 void write_quadtree_compressed(const char* filename, Quadtree* quadtree, int tailleO) {
@@ -108,7 +109,7 @@ void write_quadtree_compressed(const char* filename, Quadtree* quadtree, int tai
     double taux = (double)count / tailleOB * 100;
 
     // Mettre à jour l'en-tête avec le taux de compression
-    // update_compression_rate(file, date_buffer,taux);
+    update_compression_rate(file, date_buffer,taux);
     //Fermer le fichier 
     fclose(file);
     // printf("Données compressées écrites dans %s\n", filename);
