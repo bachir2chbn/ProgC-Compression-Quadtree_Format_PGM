@@ -105,3 +105,23 @@ int calculate_total_nodes(int image_size) {
     }
     return (pow(4, levels + 1) - 1) / 3;
 }
+
+void write_pgm_binary(const char* filename, unsigned char* pixmap, int width, int height, const char* compression_date, const char* decompression_date) {
+     FILE* file = fopen(filename, "wb");
+    if (!file) {
+        perror("Erreur lors de l'ouverture du fichier PGM");
+        return;
+    }
+
+    // Écrire l'en-tête
+    fprintf(file, "P5\n");
+    fprintf(file, "%d %d\n", width, height);
+    fprintf(file, "255\n");
+
+    // Écrire les pixels en binaire
+    fwrite(pixmap, sizeof(unsigned char), width * height, file);
+
+    fclose(file);
+    printf("Image sauvegardée dans %s\n", filename);
+}
+
