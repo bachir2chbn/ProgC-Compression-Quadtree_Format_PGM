@@ -55,7 +55,7 @@ unsigned char read_bits(FILE* file, int bit_count, unsigned char* buffer, int* b
 
 
 
-Quadtree* decode_quadtree(const char* filename) {
+Quadtree* decode_qtc(const char* filename) {
     FILE* file = fopen(filename, "rb");
     if (!file) {
         perror("Erreur lors de l'ouverture du fichier compressé");
@@ -74,10 +74,8 @@ Quadtree* decode_quadtree(const char* filename) {
     // Variables pour la gestion des bits
     unsigned char bit_buffer = 0;
     int buffer_count = 0;
-
+    //lire la profendeur 
     depth = read_bits(file, 8, &bit_buffer, &buffer_count);
-    // int a = read_bits(file, 8, &bit_buffer, &buffer_count);
-    // printf("awwwwww a = %d\n",a);
     // Initialiser le quadtree
     Quadtree* quadtree = malloc(sizeof(Quadtree));
     quadtree->depth = depth;
@@ -213,10 +211,10 @@ void rebuild_quadtree(Quadtree* quadtree, FILE* file, unsigned char* bit_buffer,
             // printf("i = %d\n",nodeIndex);
             node->m = read_bits(file, 8, bit_buffer, buffer_count);
         } else {
-            if (nodeIndex < 3) {
-                fprintf(stderr, "Erreur : Indices invalides pour interpoler m4 au nœud interne %d\n", nodeIndex);
-                continue;
-            }
+            // if (nodeIndex < 3) {
+            //     fprintf(stderr, "Erreur : Indices invalides pour interpoler m4 au nœud interne %d\n", nodeIndex);
+            //     continue;
+            // }
             Node* firstChild = &quadtree->nodes[nodeIndex - 3];
             Node* secondChild = &quadtree->nodes[nodeIndex - 2];
             Node* thirdChild = &quadtree->nodes[nodeIndex - 1];
@@ -289,5 +287,21 @@ void handle_uniform_block(Quadtree* quadtree, Node* node, int index) {
     node->e = 0;
     
     // printf("Valeur uniforme assignée = %d\n", node->m);
+}
+
+
+void decode_qtc_to_pgm(const char* input_file, const char* output_file, int display_grid){
+    Quadtree *quadtree = decode_qtc(input_file);
+    PGMImage * image;
+    int taille_image = pow(2,quadtree->depth);
+    unsigned char* pixmap = (unsigned char*)malloc(taille_image * taille_image);
+    reconstruct_pixmap(quadtree, pixmap, taille_image, 0, 0, 0, taille_image);    
+    write_pgm_binary("Mypeng.512.pgm", pixmap, taille_image, taille_image);
+    if (display_grid){
+        printf("alllla7\n");
+    }
+    free(pixmap);
+    free(quadtree);
+
 }
 

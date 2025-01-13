@@ -4,6 +4,7 @@
 
 
 
+
 int get_parent_index(int node_index) {
     if (node_index == 0) {
         // Le nœud racine n'a pas de parent
@@ -105,63 +106,53 @@ void reconstruct_pixmap(Quadtree* tree, unsigned char* pixmap, int width, int no
     }
 }
 
-// void write_bits5(FILE* file, unsigned char value, int bit_count, unsigned char* bit_buffer, int* buffer_count) {
-//     for (int i = 0; i < bit_count; i++) {
-//         // Décaler et ajouter le bit courant
-//         *bit_buffer = (*bit_buffer << 1) | ((value >> (bit_count - i - 1)) & 1);
-//         (*buffer_count)++;
 
-//         // Si le buffer est plein, écrire un octet
-//         if (*buffer_count == 8) {
-//             fputc(*bit_buffer, file);
-//             *bit_buffer = 0;
-//             *buffer_count = 0;
-//         }
-//     }
-// }
+void draw_segmentation_grid(Quadtree* tree, unsigned char* pixmap, int width, int nodeIndex, int startX, int startY, int size) {
+    Node* node = &tree->nodes[nodeIndex];
 
+    // Si c'est une feuille uniforme, dessiner un cadre autour
+    if (node->feuille && node->u) {
+        for (int y = startY; y < startY + size; y++) {
+            for (int x = startX; x < startX + size; x++) {
+                // Bord haut
+                if (y == startY) pixmap[y * width + x] = 255;
+                // Bord bas
+                if (y == startY + size - 1) pixmap[y * width + x] = 255;
+                // Bord gauche
+                if (x == startX) pixmap[y * width + x] = 255;
+                // Bord droit
+                if (x == startX + size - 1) pixmap[y * width + x] = 255;
+            }
+        }
+        return;
+    }
 
-// void write_q1(const char* filename, Quadtree* tree, int width, int height, const char* compression_date) {
-//     FILE* file = fopen(filename, "wb");
-//     if (!file) {
-//         perror("Erreur lors de l'ouverture du fichier Q1");
-//         return;
-//     }
+    // Si ce n'est pas une feuille, descendre dans les sous-blocs
+    int halfSize = size / 2;
+    int childIndex = 4 * nodeIndex + 1;
 
-//     // Écrire l'en-tête
-//     fprintf(file, "Q1\n");                    // Identifiant du format
-//     fprintf(file, "%d %d\n", width, height);  // Dimensions de l'image
-//     fprintf(file, "# Created: %s\n", compression_date); // Date de création
+    for (int quadrant = 0; quadrant < 4; quadrant++) {
+        int offsetX = (quadrant == 1 || quadrant == 2) ? halfSize : 0;
+        int offsetY = (quadrant == 2 || quadrant == 3) ? halfSize : 0;
 
-//     // Variables pour la gestion des bits
-//     unsigned char bit_buffer = 0;
-//     int buffer_count = 0;
+        draw_segmentation_grid(tree, pixmap, width, childIndex + quadrant, startX + offsetX, startY + offsetY, halfSize);
+    }
+}
 
-//     // Écrire la profondeur du quadtree
-//     write_bits5(file, tree->depth, 8, &bit_buffer, &buffer_count);
+Quadtree* build_quadtree(PGMImage* image, double alpha) {
+    Quadtree * quadtree = malloc(sizeof(Quadtree));
+    
+    // Calculer le nombre total de nœuds
 
-//     // Écrire les nœuds du quadtree
-//     for (int i = 0; i < tree->size; i++) {
-//         Node* node = &tree->nodes[i];
-
-//         // Écrire la moyenne (toujours 8 bits)
-//         write_bits5(file, node->m, 8, &bit_buffer, &buffer_count);
-
-//         // Si le nœud est une feuille, continuer
-//         if (node->feuille) {
-//             continue;
-//         }
-
-//         // Écrire l'erreur (2 bits) et l'uniformité (1 bit)
-//         write_bits5(file, node->e, 2, &bit_buffer, &buffer_count);
-//         write_bits5(file, node->u, 1, &bit_buffer, &buffer_count);
-//     }
-
-//     // Vider le buffer restant
-//     if (buffer_count > 0) {
-//         fputc(bit_buffer, file);
-//     }
-
-//     fclose(file);
-//     printf("Image Q1 sauvegardée dans %s\n", filename);
-// }
+    quadtree->size = calculate_total_nodes(image->width);
+    quadtree->depth = calculate_depth(image->width);
+    printf("555\n");
+    quadtree->nodes = (Node *)malloc(quadtree->size * sizeof(Node));
+    if (!quadtree->nodes)
+    {
+        perror("Erreur d'allocation pour le quadtree");
+        exit(EXIT_FAILURE);
+    }
+    quadtree->nodes = build_quadtree_suffix(quadtree, image->pixmap, 0, 0, image->width, image->width, 0);
+    return quadtree;
+}

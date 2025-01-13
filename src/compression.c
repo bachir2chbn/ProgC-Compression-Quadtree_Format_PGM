@@ -1,7 +1,7 @@
 #include <time.h>
 #include <math.h>
 #include <stdio.h>
-
+#include <stdlib.h>
 #include "compression.h"
 
 #include "decompression.h"
@@ -29,7 +29,7 @@ void update_compression_rate(FILE * file, const char * date_buffer, double compr
 
 
 // Fonction principale pour écrire le quadtree compressé
-void write_quadtree_compressed(const char* filename, Quadtree* quadtree, int tailleO) {
+void write_quadtree_compressed(const char* filename, Quadtree* quadtree, int taille_image_bits) {
     FILE* file = fopen(filename, "wb+");
     if (!file) {
         perror("Erreur lors de l'ouverture du fichier de sortie");
@@ -105,11 +105,11 @@ void write_quadtree_compressed(const char* filename, Quadtree* quadtree, int tai
         count += 8 - count % 8;
     }
     // Calculer le taux de compression
-    int tailleOB = tailleO * tailleO * 8;
-    double taux = (double)count / tailleOB * 100;
 
+    double taux = (double)count / taille_image_bits * 100;
+    printf("le taux = %05.2f%%\n",taux);
     // Mettre à jour l'en-tête avec le taux de compression
-    update_compression_rate(file, date_buffer,taux);
+    // update_compression_rate(file, date_buffer,taux);
     //Fermer le fichier 
     fclose(file);
     // printf("Données compressées écrites dans %s\n", filename);
@@ -232,3 +232,33 @@ int filtrage(Node* nodes, int index, double sigma, double alpha) {
 void filtrage_quadtree(Node* nodes, int total_nodes, double sigma, double alpha) {
     filtrage(nodes, 0, sigma, alpha); // Filtrage depuis la racine (index 0)
 }
+
+void encode_pgm_to_qtc(const char* input_file, const char* output_file, double alpha){
+    
+    PGMImage * image = readPGM(input_file);
+    if (!image)
+    {
+        fprintf(stderr, "Erreur lors de la lecture de l'image\n");
+        exit(1);
+    }
+    
+    
+    Quadtree* quadtree = build_quadtree(image,alpha);
+    
+    unsigned char taille_image_bits = image->height * image->width * 8; // la taille de l'image origine en bits
+    
+    if (alpha != 0){
+
+    double  sigma = calculate_medvar_maxvar(quadtree);
+    filtrage_quadtree(quadtree->nodes,calculate_total_nodes(image->width),sigma,alpha);
+        
+    }
+    write_quadtree_compressed(output_file, quadtree, taille_image_bits);
+    
+
+    free(image); //liberer l'image
+    free(quadtree->nodes);
+    free(quadtree); // liberer le quadtree
+
+}
+
