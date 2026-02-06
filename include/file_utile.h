@@ -1,22 +1,19 @@
+/**
+ * @file file_utile.h
+ * @author CHIBANE Boualem (bachir2chbn)
+ * @brief Declarations des fonctions utilitaires pour la manipulation de bits dans les fichiers.
+ * @version 1.0
+ * @date 2024
+ *
+ * Ce fichier contient les prototypes des fonctions d'ecriture et de lecture
+ * de bits utilises lors de la compression et decompression des fichiers QTC.
+ */
+
 #ifndef FILE_UTILS_H
 #define FILE_UTILS_H
-
 #include <stdio.h>
-#define CHAR_BIT 8 // Constante standard pour la taille d'un octet
-typedef struct {
-    unsigned char buffer; // Buffer pour stocker les bits non consommés
-    int bit_count;        // Nombre de bits disponibles dans le buffer
-    FILE* file;           // Fichier à lire
-} BitReader;
 
-typedef unsigned char uchar;
-typedef struct {
-     uchar* ptr; // Pointeur vers l'octet courant
-    size_t capa; // Nombre de bits disponibles dans l'octet courant
-} BitStream;
 
-int pushbits(BitStream* stream, unsigned int bits, size_t nbit);
 void write_bits(FILE* file, unsigned int bits, int bit_count, unsigned char* bit_buffer, int* buffer_count);
-void flush_bitstream(FILE* file, BitStream* stream);
-// unsigned int read_bits(BitReader* reader, int bit_count) ;
+unsigned char read_bits(FILE* file, int bit_count, unsigned char* buffer, int* buffer_count);
 #endif

@@ -1,10 +1,29 @@
+/**
+ * @file quadtree.c
+ * @author CHIBANE Boualem (bachir2chbn)
+ * @brief Implementation des fonctions de construction et manipulation du Quadtree.
+ * @version 1.0
+ * @date 2024
+ *
+ * Ce fichier implemente les fonctions de construction du quadtree a partir
+ * d'une image PGM (parcours suffixe), de reconstruction de l'image a partir
+ * du quadtree, ainsi que les fonctions utilitaires (parent, quatrieme fils, moyenne).
+ */
+
 #include <stdlib.h>
 #include <stdio.h>
 #include "quadtree.h"
 
 
-
-
+/**
+ * @brief Calcule l'indice du parent d'un nœud dans un quadtree.
+ *
+ * Cette fonction retourne l'indice du parent d'un nœud donné dans un tableau
+ * représentant un quadtree.
+ *
+ * @param node_index Indice du nœud courant.
+ * @return int L'indice du parent ou -1 si le nœud est la racine.
+ */
 int get_parent_index(int node_index) {
     if (node_index == 0) {
         // Le nœud racine n'a pas de parent
@@ -13,6 +32,15 @@ int get_parent_index(int node_index) {
     return (node_index - 1) / 4; // Calcul de l'indice du parent
 }
 
+/**
+ * @brief Vérifie si un nœud est le quatrième fils dans un quadtree.
+ *
+ * Cette fonction détermine si un nœud est le quatrième fils en utilisant
+ * son indice modulo 4.
+ *
+ * @param index Indice du nœud à vérifier.
+ * @return int Retourne 1 si le nœud est le quatrième fils, 0 sinon.
+ */
 int is_fourth_child(int index) {
     // Un nœud est le 4ᵉ fils si son index modulo 4 est égal à 3
     return (index % 4 == 0);
@@ -20,7 +48,20 @@ int is_fourth_child(int index) {
 
 
 
-unsigned char calculate_mean(unsigned char* pixmap, int x, int y, int size, int width) {
+/**
+ * @brief Calcule la moyenne des valeurs de pixels dans un bloc d'image.
+ *
+ * Cette fonction calcule la moyenne des pixels dans un bloc rectangulaire
+ * de dimensions spécifiées.
+ *
+ * @param pixmap Tableau de pixels représentant l'image.
+ * @param x Coordonnée X de l'origine du bloc.
+ * @param y Coordonnée Y de l'origine du bloc.
+ * @param size Taille du bloc (largeur et hauteur).
+ * @param width Largeur de l'image en pixels.
+ * @return unsigned char La moyenne des valeurs de pixels dans le bloc.
+ */
+static unsigned char calculate_mean(unsigned char* pixmap, int x, int y, int size, int width) {
     int sum = 0;
 
     for (int i = 0; i < size; i++) {
@@ -32,6 +73,24 @@ unsigned char calculate_mean(unsigned char* pixmap, int x, int y, int size, int 
     return (unsigned char)(sum / (size * size));
 }
 
+
+
+/**
+ * @brief Construit un quadtree en utilisant un parcours suffixe (postfixe).
+ *
+ * Cette fonction initialise les nœuds d'un quadtree en parcourant les blocs
+ * d'une image dans un ordre suffixe. Elle divise récursivement l'image en
+ * sous-blocs et calcule les propriétés des nœuds.
+ *
+ * @param quadtree Pointeur vers la structure du quadtree.
+ * @param pixmap Tableau de pixels représentant l'image.
+ * @param x Coordonnée X de l'origine du bloc courant.
+ * @param y Coordonnée Y de l'origine du bloc courant.
+ * @param size Taille du bloc courant (largeur et hauteur).
+ * @param width Largeur de l'image en pixels.
+ * @param index Indice du nœud courant dans le quadtree.
+ * @return Node* Pointeur vers le nœud courant.
+ */
 Node* build_quadtree_suffix(Quadtree *quadtree, unsigned char* pixmap, int x, int y, int size, int width, int index) {
     Node* node = &quadtree->nodes[index]; // Référence au nœud courant
 
@@ -79,6 +138,22 @@ Node* build_quadtree_suffix(Quadtree *quadtree, unsigned char* pixmap, int x, in
 }
 
 
+
+/**
+ * @brief Reconstruit une image à partir d'un quadtree.
+ *
+ * Cette fonction remplit un tableau de pixels (pixmap) en parcourant
+ * récursivement un quadtree. Les valeurs des feuilles sont copiées
+ * dans le tableau aux emplacements correspondants.
+ *
+ * @param tree Pointeur vers la structure du quadtree.
+ * @param pixmap Tableau de pixels à remplir.
+ * @param width Largeur de l'image en pixels.
+ * @param nodeIndex Indice du nœud courant dans le quadtree.
+ * @param startX Coordonnée X du coin supérieur gauche du bloc courant.
+ * @param startY Coordonnée Y du coin supérieur gauche du bloc courant.
+ * @param size Taille du bloc courant (largeur et hauteur).
+ */
 void reconstruct_pixmap(Quadtree* tree, unsigned char* pixmap, int width, int nodeIndex, int startX, int startY, int size) {
     Node* node = &tree->nodes[nodeIndex];
     // Si c'est une feuille, remplir chaque pixel dans le bloc correspondant
@@ -107,51 +182,43 @@ void reconstruct_pixmap(Quadtree* tree, unsigned char* pixmap, int width, int no
 }
 
 
-void draw_segmentation_grid(Quadtree* tree, unsigned char* pixmap, int width, int nodeIndex, int startX, int startY, int size) {
-    Node* node = &tree->nodes[nodeIndex];
 
-    // Si c'est une feuille uniforme, dessiner un cadre autour
-    if (node->feuille && node->u) {
-        for (int y = startY; y < startY + size; y++) {
-            for (int x = startX; x < startX + size; x++) {
-                // Bord haut
-                if (y == startY) pixmap[y * width + x] = 255;
-                // Bord bas
-                if (y == startY + size - 1) pixmap[y * width + x] = 255;
-                // Bord gauche
-                if (x == startX) pixmap[y * width + x] = 255;
-                // Bord droit
-                if (x == startX + size - 1) pixmap[y * width + x] = 255;
-            }
-        }
-        return;
+
+/**
+ * @brief Construit un quadtree à partir d'une image PGM.
+ *
+ * Cette fonction alloue la mémoire nécessaire pour un quadtree, initialise
+ * ses propriétés (taille, profondeur) et remplit ses nœuds en utilisant
+ * un parcours suffixe sur l'image.
+ *
+ * @param image Pointeur vers la structure PGMImage contenant l'image.
+ * @return Quadtree* Pointeur vers le quadtree construit ou NULL en cas d'erreur.
+ *
+ * @note La mémoire allouée pour le quadtree va être libérée après utilisation.
+ */
+Quadtree* build_quadtree(PGMImage* image) {
+    // Vérification des paramètres
+    if (!image || image->width <= 0 || image->height <= 0 || !image->pixmap) {
+        fprintf(stderr, "Erreur : Paramètres invalides pour build_quadtree\n");
+        return NULL;
     }
-
-    // Si ce n'est pas une feuille, descendre dans les sous-blocs
-    int halfSize = size / 2;
-    int childIndex = 4 * nodeIndex + 1;
-
-    for (int quadrant = 0; quadrant < 4; quadrant++) {
-        int offsetX = (quadrant == 1 || quadrant == 2) ? halfSize : 0;
-        int offsetY = (quadrant == 2 || quadrant == 3) ? halfSize : 0;
-
-        draw_segmentation_grid(tree, pixmap, width, childIndex + quadrant, startX + offsetX, startY + offsetY, halfSize);
-    }
-}
-
-Quadtree* build_quadtree(PGMImage* image, double alpha) {
+    // Allocation de mémoire pour le quadtree
     Quadtree * quadtree = malloc(sizeof(Quadtree));
+    if(!quadtree){
+        perror("Erreur d'allocation pour le quadtree");
+        return NULL;
+    }
     
-    // Calculer le nombre total de nœuds
-
+    // Calculer la taille totale des nœuds et la profondeur
     quadtree->size = calculate_total_nodes(image->width);
     quadtree->depth = calculate_depth(image->width);
-    printf("555\n");
+    
+    // Allocation de mémoire pour les nœuds
     quadtree->nodes = (Node *)malloc(quadtree->size * sizeof(Node));
     if (!quadtree->nodes)
     {
-        perror("Erreur d'allocation pour le quadtree");
-        exit(EXIT_FAILURE);
+        perror("Erreur d'allocation pour les noeuds");
+        return NULL;
     }
     quadtree->nodes = build_quadtree_suffix(quadtree, image->pixmap, 0, 0, image->width, image->width, 0);
     return quadtree;

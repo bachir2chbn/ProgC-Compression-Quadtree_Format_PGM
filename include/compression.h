@@ -1,10 +1,19 @@
+/**
+ * @file compression.h
+ * @author CHIBANE Boualem (bachir2chbn)
+ * @brief Declarations des fonctions de compression d'images PGM en format QTC.
+ * @version 1.0
+ * @date 2024
+ *
+ * Ce fichier contient le prototype de la fonction principale d'encodage
+ * qui compresse une image PGM en fichier QTC a l'aide d'un quadtree.
+ */
+
 #ifndef COMPRESSION_H
 #define COMPRESSION_H
 #include "quadtree.h"
-// int filtrage(Node* nodes, int index, double sigma, double alpha) ;
-void write_quadtree_compressed(const char* filename, Quadtree* quadtree,int tailleO) ;
-// void filtrage_quadtree(Node* nodes, int total_nodes, double sigma, double alpha) ;
-// double calculate_variance(Node* nodes, int index);
-// double calculate_medvar_maxvar(const Quadtree* quadtree);
+
+
 void encode_pgm_to_qtc(const char* input_file, const char* output_file, double alpha);
+
 #endif

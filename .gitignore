@@ -1,0 +1,10 @@
+# Fichiers objets
+obj/
+*.o
+
+# Executable
+prog
+
+# Fichiers temporaires
+*.pgm
+*.qtc
